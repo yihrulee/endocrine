@@ -10,7 +10,7 @@
             margin: 0;
             padding: 0;
             width: 100%;
-            height: 100vh;
+            min-height: 100vh;
             background: linear-gradient(135deg, #2C3E50, #000000); /* 深色科學質感背景 */
             font-family: 'Microsoft JhengHei', 'Heiti TC', sans-serif;
             display: flex;
@@ -18,7 +18,7 @@
             justify-content: center;
             align-items: center;
             color: white;
-            overflow: hidden;
+            overflow-x: hidden;
             box-sizing: border-box;
         }
 
@@ -93,6 +93,13 @@
             font-size: 0.9rem;
             color: rgba(255, 255, 255, 0.5);
         }
+        .identity-panel { width:min(580px,92vw); margin-top:1.5rem; padding:20px; border:1px solid rgba(255,255,255,.25); border-radius:16px; background:rgba(255,255,255,.1); box-sizing:border-box; }
+        .identity-panel p { margin:0 0 12px; font-size:1rem; text-align:center; }
+        .identity-fields { display:grid; grid-template-columns:1fr 1fr 1.4fr; gap:10px; }
+        .identity-fields label { font-size:.92rem; font-weight:bold; }
+        .identity-fields input { display:block; width:100%; margin-top:5px; padding:10px; border:1px solid #a9cfe2; border-radius:8px; box-sizing:border-box; font:inherit; }
+        .identity-panel .enter-btn { display:block; margin:16px auto 0; }
+        #identity-error { min-height:1.5em; margin-top:9px; color:#ffe4e6; text-align:center; }
 
         /* RWD 適應手機版 */
         @media (max-width: 768px) {
@@ -100,6 +107,8 @@
             .subtitle { font-size: 1.1rem; margin-bottom: 2rem; }
             .video-container { width: 90vw; }
             .enter-btn { padding: 12px 40px; font-size: 1.2rem; }
+            .identity-fields { grid-template-columns:1fr 1fr; }
+            .identity-fields label:last-child { grid-column:1/-1; }
         }
     </style>
 </head>
@@ -114,35 +123,35 @@
         </video>
     </div>
 
-    <button id="startBtn" class="enter-btn">點此開始進入課程</button>
-
-    <p class="hint">按下 Enter 鍵也可開始</p>
+    <form id="identity-form" class="identity-panel">
+        <p>請先輸入資料，再開始數位課程。後續頁面會沿用同一組資料。</p>
+        <div class="identity-fields">
+            <label>班級<input id="classInput" inputmode="numeric" pattern="[0-9]{2,4}" placeholder="例如 701" required></label>
+            <label>座號<input id="seatInput" type="number" min="1" max="50" placeholder="例如 12" required></label>
+            <label>姓名<input id="nameInput" maxlength="30" autocomplete="name" placeholder="請填寫姓名" required></label>
+        </div>
+        <button id="startBtn" class="enter-btn" type="submit">進入課程</button>
+        <div id="identity-error" role="alert"></div>
+    </form>
+    <p class="hint">前測使用另一個獨立網址，請依老師安排另行作答。</p>
 
     <script>
-        const startBtn = document.getElementById('startBtn');
-        const targetPage = '1.html';
-
-        // 跳轉函式
-        function goToNextPage() {
-            window.location.href = targetPage;
-        }
-
-        // 1. 按鈕點擊事件
-        startBtn.addEventListener('click', goToNextPage);
-
-        // 2. 鍵盤全域事件 (Enter 或 Space)
-        document.addEventListener('keydown', (event) => {
-            if (event.code === 'Enter' || event.code === 'Space') {
-                event.preventDefault(); 
-                goToNextPage();
-            }
+        document.getElementById('identity-form').addEventListener('submit', event => {
+            event.preventDefault();
+            const error = document.getElementById('identity-error');
+            try {
+                CourseSession.start({
+                    classCode: document.getElementById('classInput').value,
+                    seat: document.getElementById('seatInput').value,
+                    name: document.getElementById('nameInput').value
+                });
+                window.location.href = './1.html';
+            } catch (err) { error.textContent = err.message; }
         });
-
-        // 頁面載入後自動聚焦在按鈕上
-        window.onload = () => {
-            startBtn.focus();
-        };
+        window.onload = () => document.getElementById('classInput').focus();
     </script>
+    <script src="./course-config.js" defer></script>
+    <script src="./course-session.js" defer></script>
 
 </body>
 </html>

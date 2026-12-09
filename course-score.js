@@ -42,7 +42,7 @@
       if (node.classList.contains('show-incorrect') || node.classList.contains('incorrect')) return 'incorrect';
       const text = node.textContent.trim();
       if (/不正確|錯誤|答錯|再試|再想|重做|尚未|部分/.test(text)) return 'incorrect';
-      if (/正確|答對|太棒|恭喜|全部完成|完全正確/.test(text)) return 'correct';
+      if (/正確|答對|全對|太棒|恭喜|全部完成|完全正確/.test(text)) return 'correct';
     }
     return null;
   }

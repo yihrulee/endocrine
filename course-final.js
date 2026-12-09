@@ -51,13 +51,13 @@
       const response = await CourseSession.submit('post',payload,'post');
       const summary = await CourseSession.summary();
       const learning = summary.learning?.score ?? '尚無紀錄';
-      const game = summary.game?.score ?? '尚無紀錄';
+      const game = summary.game ? summary.game.score+' 分' : '尚無紀錄';
       result.style.display = 'block';
       result.replaceChildren();
       const heading = document.createElement('h2'); heading.textContent = '學習成果';
       const rows = [
         '學習評量：'+learning+'／171 分（已完成 '+(summary.learning?.pages || 0)+'／9 頁）',
-        '遊戲成績：'+game+' 分',
+        '遊戲成績：'+game,
         '總結性評量：'+response.scores.knowledgeScore+'／100 分',
         '科學技能：'+response.scores.skillScore+'／25 分',
         '學習態度平均：'+response.scores.attitudeMean+'／5'
@@ -79,4 +79,3 @@
     }
   });
 })();
-

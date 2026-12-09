@@ -245,6 +245,7 @@
             transition: transform 0.1s;
         }
 
+        .test-draggable-item.selected { outline: 3px solid #0033cc; outline-offset: 2px; background: #eaf1ff; }
         .test-draggable-item.dragging { opacity: 0.4; border: 2px dashed #999; background-color: #eee; }
         .test-draggable-item.touch-drag { position: fixed; z-index: 9999; opacity: 0.9; background-color: #ffe082; box-shadow: 0 10px 20px rgba(0,0,0,0.2); pointer-events: none; width: 150px; transform: scale(1.1); }
         .test-draggable-item.matched { display: none; }
@@ -343,7 +344,8 @@
                 ↺ 重置遊戲
             </button>
         </div>
-        <p>請將左側的標籤拖曳至圖中正確的空格中。</p>
+        <p>請將左側的標籤拖曳至圖中正確的空格中；也可以先點選標籤，再點選空格。</p>
+        <p id="test-game-feedback" role="status" aria-live="polite"></p>
         
         <div class="test-game-wrapper">
             <div class="test-options-panel" id="test-options-container">
@@ -542,6 +544,7 @@
     let testCorrectCount = 0;
     const testTotalItems = 12;
     let currentTestDragItem = null;
+    let selectedTestItem = null;
 
     function initTestGame() {
         const container = document.getElementById('test-options-container');
@@ -554,6 +557,16 @@
         
         draggables.forEach(item => {
             item.setAttribute('draggable', true);
+            item.setAttribute('role', 'button');
+            item.setAttribute('tabindex', '0');
+            item.setAttribute('aria-label', `選擇標籤：${item.innerText}`);
+            item.addEventListener('click', () => selectTestItem(item));
+            item.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    selectTestItem(item);
+                }
+            });
             item.addEventListener('dragstart', (e) => {
                 currentTestDragItem = item;
                 item.classList.add('dragging');
@@ -595,6 +608,16 @@
         });
 
         dropZones.forEach(zone => {
+            zone.setAttribute('role', 'button');
+            zone.setAttribute('tabindex', '0');
+            zone.setAttribute('aria-label', `配對空格：${zone.dataset.type === 'gland' ? '腺體' : '激素'}，${zone.dataset.id}`);
+            zone.addEventListener('click', () => placeSelectedTestItem(zone));
+            zone.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    placeSelectedTestItem(zone);
+                }
+            });
             zone.addEventListener('dragover', (e) => {
                 e.preventDefault(); 
                 if (!zone.classList.contains('correct')) zone.classList.add('drag-over');
@@ -606,6 +629,23 @@
                 if (currentTestDragItem && !zone.classList.contains('correct')) validateMatch(zone, currentTestDragItem);
             });
         });
+    }
+
+    function selectTestItem(item) {
+        if (item.classList.contains('matched')) return;
+        if (selectedTestItem) selectedTestItem.classList.remove('selected');
+        selectedTestItem = item;
+        item.classList.add('selected');
+        document.getElementById('test-game-feedback').innerText = `已選擇「${item.innerText}」，請點選右側空格。`;
+    }
+
+    function placeSelectedTestItem(zone) {
+        if (!selectedTestItem || zone.classList.contains('correct')) return;
+        if (zone.dataset.id !== selectedTestItem.dataset.id || zone.dataset.type !== selectedTestItem.dataset.type) {
+            document.getElementById('test-game-feedback').innerText = '位置不正確，請再試一次。';
+            return;
+        }
+        validateMatch(zone, selectedTestItem);
     }
 
     function moveElementToTouch(elem, touch) {
@@ -650,6 +690,11 @@
             item.classList.add('matched');
             item.removeAttribute('draggable');
             testCorrectCount++;
+            if (selectedTestItem === item) {
+                selectedTestItem = null;
+                item.classList.remove('selected');
+            }
+            document.getElementById('test-game-feedback').innerText = `配對正確，已完成 ${testCorrectCount}／${testTotalItems}。`;
             
             // 當遊戲全部答對時
             if (testCorrectCount === testTotalItems) {
